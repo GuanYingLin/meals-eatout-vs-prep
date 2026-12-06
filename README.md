@@ -2,7 +2,7 @@
 
 這個工具回答一個問題：**把一部分三餐改成自己煮，到底划不划算？**
 
-線上試用：https://meals-eatout-vs-prep.streamlit.app
+線上試用：https://meals-eatout-vs-prep-tw.streamlit.app/
 
 結算單位是「每週」，結果拆成三個帳戶：
 
