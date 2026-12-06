@@ -22,7 +22,7 @@ from typing import Optional
 
 #: 頁尾資訊
 AUTHOR = "林冠穎"
-GITHUB_URL = "https://github.com/t20250425/meals-eatout-vs-prep"
+GITHUB_URL = "https://github.com/GuanYingLin/meals-eatout-vs-prep"
 DATA_UPDATED = "2026-12-06"  # 營養公式、基本工資等基準的最後查證日
 DISCLAIMER = "本工具為個人三餐試算，營養數值為粗估，不構成醫療、營養或財務建議。"
 
