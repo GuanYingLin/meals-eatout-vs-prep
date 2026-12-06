@@ -1,7 +1,7 @@
 # HANDOFF：個人三餐外食/自備評估系統
 
 - Repo：https://github.com/GuanYingLin/meals-eatout-vs-prep（`main`，首次 commit `820b464`）
-- 線上版：https://meals-eatout-vs-prep-tw.streamlit.app/（Streamlit Community Cloud，GuanYingLin 帳號）
+- 線上版：https://meals-eatout-vs-prep.streamlit.app/（Streamlit Community Cloud，GuanYingLin 帳號）
 - 交接日期：2026-12-06
 - 環境：Python 3.14（anaconda）、streamlit 1.58、pandas 3.0、altair 6.0、pytest 9.0
 
@@ -55,7 +55,7 @@
 - [x] 頁尾（作者、GitHub、資料基準、免責聲明），版面風格對齊 `~/Desktop/GitHub/catering-startup-risk`
 - [x] `pytest` 73/73 通過；AppTest 驗證過 4 個情境無報錯（空畫面、切作者範例、切回清空、手動填必填項）
 - [x] Git 初始化並推上 GitHub `main`（倉庫位於主帳號 GuanYingLin）
-- [x] 部署到 Streamlit Community Cloud：https://meals-eatout-vs-prep-tw.streamlit.app/ ，網址已寫進 README
+- [x] 部署到 Streamlit Community Cloud：https://meals-eatout-vs-prep.streamlit.app/ ，網址已寫進 README
 
 ## 3. 踩坑紀錄與限制
 
