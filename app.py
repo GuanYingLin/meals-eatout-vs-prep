@@ -6,6 +6,8 @@
 import importlib
 import math
 
+from pathlib import Path
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -16,6 +18,8 @@ import engine as E
 importlib.reload(E)
 
 st.set_page_config(page_title="個人三餐外食/自備評估", layout="wide")
+# 深黑極簡數據風：底色與文字色在 .streamlit/config.toml，補充樣式在 theme.css
+st.html(f"<style>{Path(__file__).with_name('theme.css').read_text(encoding='utf-8')}</style>")
 
 SEX_OPTIONS = {"未填": None, "男": "male", "女": "female"}
 SEX_LABEL = {v: k for k, v in SEX_OPTIONS.items()}
@@ -32,10 +36,10 @@ CASE_OPTIONS = list(E.CASES)  # 「自行輸入（清空）」排第一，開啟
 FMT_INT = "%.0f"  # 金額、分鐘、公克
 FMT_1 = "%.1f"  # 時數、體重
 
-COLOR_LINE = "#1F5C46"  # 淨效益曲線：深綠
-COLOR_NOW = "#2E6FA7"  # 目前工時
-COLOR_BREAKEVEN = "#C0392B"  # 損益兩平點
-HIGHLIGHT_ROW = "background-color: #FFF3B0; color: #31333F; font-weight: 600"  # 臨界列：淺黃底
+COLOR_LINE = "#38BDF8"  # 淨效益曲線：亮青
+COLOR_NOW = "#F9FAFB"  # 目前工時：白
+COLOR_BREAKEVEN = "#F87171"  # 損益兩平點：深底上看得清楚的紅
+HIGHLIGHT_ROW = "background-color: #0C4A6E; color: #F9FAFB; font-weight: 600"  # 臨界列：深青底白字
 
 
 # ---------------------------------------------------------------------------
@@ -253,7 +257,7 @@ x, y = "每週廚房總工時(h)", "每週經濟淨效益(元)"
 sens = pd.DataFrame(E.hours_sensitivity(r, step=0.25))
 label_color = "#FAFAFA" if st.context.theme.type == "dark" else "#31333F"  # 跟著深淺色主題
 layers = [
-    alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(strokeDash=[4, 4], color="#948E82")
+    alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(strokeDash=[4, 4], color="#6B7280")
     .encode(y="y:Q"),
     alt.Chart(sens).mark_line(strokeWidth=3, color=COLOR_LINE).encode(
         x=alt.X(f"{x}:Q", title="每週廚房總工時（小時）"),

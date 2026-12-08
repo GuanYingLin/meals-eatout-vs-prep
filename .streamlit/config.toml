@@ -1,0 +1,21 @@
+# 深黑極簡數據風：與「量化生活」頻道頭像、橫幅同一套配色，三個工具共用同一份設定。
+# 紅／黃／綠警示色沿用 Streamlit 深色預設，不覆寫，避免和結論、法規警示混淆。
+[theme]
+base = "dark"
+primaryColor = "#38BDF8"            # 亮青：主按鈕、選取狀態、重點數據
+backgroundColor = "#111827"         # 深黑：頁面底色
+secondaryBackgroundColor = "#1F2937" # 深灰藍：輸入框、卡片
+textColor = "#F9FAFB"               # 高對比白
+linkColor = "#38BDF8"
+borderColor = "#374151"
+showWidgetBorder = true
+dataframeBorderColor = "#374151"
+dataframeHeaderBackgroundColor = "#1F2937"
+blueColor = "#38BDF8"
+chartCategoricalColors = ["#38BDF8", "#9CA3AF", "#F9FAFB", "#FBBF24", "#F87171"]
+
+[theme.sidebar]
+backgroundColor = "#1F2937"         # 側欄：深灰藍
+secondaryBackgroundColor = "#111827" # 側欄內的輸入框用深黑，和側欄底色區隔
+textColor = "#F9FAFB"
+borderColor = "#374151"
