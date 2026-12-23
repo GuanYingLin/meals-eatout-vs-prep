@@ -23,7 +23,7 @@ from typing import Optional
 #: 頁尾資訊
 AUTHOR = "林冠穎"
 GITHUB_URL = "https://github.com/GuanYingLin/meals-eatout-vs-prep"
-DATA_UPDATED = "2026-12-06"  # 營養公式、基本工資等基準的最後查證日
+DATA_UPDATED = "2026-12-06"  # 營養公式、基本工資等基準的整理日（原文尚未逐條查證）
 DISCLAIMER = "本工具為個人三餐試算，營養數值為粗估，不構成醫療、營養或財務建議。"
 
 #: 2026 年台灣基本工資時薪（元），作為工作時薪的參考下限
@@ -86,6 +86,7 @@ MEAL_MACRO_DEFAULTS = {
 }
 
 #: 防呆提醒門檻
+PROTEIN_G_PER_SERVING = 25           # 1 匙乳清或 100 g 雞胸約含的蛋白質（粗估）
 WASTE_WARNING_THRESHOLD = 0.25       # 食材損耗率超過 25% 警告
 ASSEMBLY_MINUTES_WARNING = 30.0      # 平日單餐組裝清洗超過 30 分鐘警告
 
@@ -467,7 +468,7 @@ class Result:
 
     self_meals: int
     eatout_meals: int
-    benchmark_eatout_cost: float      # 對標全外食總支出
+    benchmark_eatout_cost: float      # 同餐數改吃外食的支出
     cook_spend: float                 # 自煮總食材支出（含損耗）
     waste_spend: float                # 其中損耗的部分
     cash_saved: float                 # 每週帳戶實省現金
@@ -519,7 +520,11 @@ def evaluate(plan: UserPlan) -> Result:
         breakeven = math.inf if output_value >= 0 else saved_queue
     breakeven = max(breakeven, 0.0)
 
-    watershed = output_value / net_extra if net_extra > 0 else math.inf
+    # 不比外食花時間時：產出價值不為負 → 任何時薪都划算（inf）；為負 → 任何時薪都不划算（0）
+    if net_extra > 0:
+        watershed = output_value / net_extra
+    else:
+        watershed = math.inf if output_value >= 0 else 0.0
 
     nutrition = compute_nutrition(p)
     cash_ok = cash_saved > 0
@@ -580,9 +585,10 @@ def checks_table(r: Result) -> list[dict]:
     return [
         {"檢查項目": "① 現金流是否為正", "判定": mark(r.cash_ok),
          "依據": f"每週實省現金 {fmt_money(r.cash_saved)}"},
-        {"檢查項目": "② 時間套利是否划算", "判定": mark(r.time_ok),
+        {"檢查項目": "② 算進時間成本後是否划算", "判定": mark(r.time_ok),
          "依據": f"每週經濟淨效益 {fmt_money(r.net_benefit)}"
-                 f"（廚房隱含時薪 {fmt_money(r.implied_wage)} vs 工作時薪 {fmt_money(r.plan.hourly_wage)}）"},
+                 f"（時薪分水嶺 {'無上限' if math.isinf(r.watershed_wage) else fmt_money(r.watershed_wage)}"
+                 f" vs 工作時薪 {fmt_money(r.plan.hourly_wage)}）"},
         {"檢查項目": "③ 健康營養是否達標", "判定": mark(r.health_ok), "依據": health_detail},
     ]
 
@@ -630,6 +636,9 @@ def key_points(r: Result) -> list[str]:
     # 2. 時間
     if math.isinf(r.breakeven_hours):
         s2 = "⏱️ 工作時薪設為 0，時間不計成本，備餐再久都不會虧。"
+    elif r.net_extra_hours <= 0 and r.output_value < 0:
+        s2 = (f"⏱️ 每週廚房 {r.kitchen_hours:.1f} 小時，雖然比外食排隊通勤省時，"
+              "但自煮比外食貴，產出價值為負，任何時薪都不划算。")
     elif r.net_extra_hours <= 0:
         s2 = (f"⏱️ 每週廚房 {r.kitchen_hours:.1f} 小時，比外食排隊通勤還省時，任何時薪都划算；"
               f"工時撐到 {r.breakeven_hours:.1f} 小時以內都不虧。")
@@ -645,8 +654,12 @@ def key_points(r: Result) -> list[str]:
         s3 = (f"🥗 每日估計 {n.daily_kcal:,.0f} kcal（{macros_txt}）；"
               "填入 A 區生理資料與 D 區每餐營養素即可判斷是否達標。")
     elif n.passed:
-        s3 = (f"🥗 每日約 {n.daily_kcal:,.0f} kcal（{macros_txt}），三大營養素都在建議範圍內；"
-              f"依 FITT 推算 TDEE 約 {n.tdee:,.0f} kcal，想增肌可往這個數字靠攏。")
+        over = [m.name for m in n.macros if m.name != "脂肪" and m.actual_g > m.target_high_g]
+        macros_ok = (f"三大營養素都達到建議下限，其中{'、'.join(over)}高於建議上限" if over
+                     else "三大營養素都在建議範圍內")
+        s3 = (f"🥗 每日約 {n.daily_kcal:,.0f} kcal（{macros_txt}），{macros_ok}；"
+              f"依 FITT 推算 TDEE 約 {n.tdee:,.0f} kcal，這是維持體重的熱量，"
+              "想增肌要吃得比它多，想減脂要比它少。")
     else:
         gaps = []
         if not n.kcal_ok:
@@ -657,7 +670,9 @@ def key_points(r: Result) -> list[str]:
             if m.name == "脂肪":
                 gaps.append(f"脂肪占比 {m.actual_share:.0%}（建議 {FAT_ENERGY_SHARE[0]:.0%}–{FAT_ENERGY_SHARE[1]:.0%}）")
             elif m.name == "蛋白質":
-                gaps.append(f"蛋白質差 {m.target_low_g - m.actual_g:.0f} g（約 1 匙乳清或 100 g 雞胸）")
+                gap = m.target_low_g - m.actual_g
+                gaps.append(f"蛋白質差 {gap:.0f} g（約 {gap / PROTEIN_G_PER_SERVING:.1f} 份；"
+                            f"1 份約 {PROTEIN_G_PER_SERVING} g，等於 1 匙乳清或 100 g 雞胸）")
             else:
                 gaps.append(f"碳水差 {m.target_low_g - m.actual_g:.0f} g（約 {(m.target_low_g - m.actual_g) / 55:.1f} 碗飯）")
         s3 = "🥗 營養未達標：每日" + "、".join(gaps) + "，建議加在自煮的早餐或正餐。"
@@ -674,7 +689,9 @@ def calculation_details(r: Result) -> str:
     wage_part = (f"{r.output_value:,.1f} ÷ {p.hourly_wage:,.0f} + {r.saved_queue_hours:.2f}"
                  if p.hourly_wage > 0 else "工作時薪為 0 → 無上限")
     watershed = (f"{r.output_value:,.1f} ÷ {r.net_extra_hours:.2f} = **{fmt_money(r.watershed_wage)}/h**"
-                 if r.net_extra_hours > 0 else "淨多花時間 ≤ 0 → 比外食還省時，任何時薪皆划算")
+                 if r.net_extra_hours > 0 else
+                 "淨多花時間 ≤ 0 → 比外食還省時，任何時薪皆划算" if r.output_value >= 0 else
+                 "淨多花時間 ≤ 0，但產出價值為負 → 任何時薪都不划算")
     premium = (f"{r.self_meals} × {p.nutrition_premium:,.0f} = {fmt_money(r.health_premium_total)}"
                if p.include_health_premium else "未納入（0 元）")
     implied = (f"- 廚房隱含時薪 = {r.output_value:,.1f} ÷ {r.kitchen_hours:.2f} = **{fmt_money(r.implied_wage)}/h**"
@@ -684,7 +701,7 @@ def calculation_details(r: Result) -> str:
         "**現金流帳戶**",
         f"- 自煮總餐數 = 早餐 {p.self_breakfasts} + 午餐 {p.self_lunches} + 晚餐 {p.self_dinners} "
         f"= **{r.self_meals} 餐**（外食 {MEALS_PER_WEEK} − {r.self_meals} = {r.eatout_meals} 餐）",
-        f"- 對標全外食總支出 = {r.self_meals} × {p.eatout_price:,.0f} = **{fmt_money(r.benchmark_eatout_cost)}**",
+        f"- 同餐數改吃外食的支出 = {r.self_meals} × {p.eatout_price:,.0f} = **{fmt_money(r.benchmark_eatout_cost)}**",
         f"- 自煮總食材支出 = {r.self_meals} × {p.cook_cost_per_meal:,.0f} × (1 + {p.waste_rate:.0%}) "
         f"= **{r.cook_spend:,.1f} 元**（其中損耗 {r.waste_spend:,.1f} 元）",
         f"- 每週帳戶實省現金 = {r.benchmark_eatout_cost:,.1f} − {r.cook_spend:,.1f} = **{r.cash_saved:,.1f} 元**",
@@ -766,7 +783,8 @@ def breakeven_row_index(rows: list[dict]) -> Optional[int]:
     return min(range(len(rows)), key=lambda i: abs(rows[i]["每週經濟淨效益(元)"]))
 
 
-WASTE_EXPLAINER = "損耗率 = 買回家卻沒吃完、放到過期或壞掉而丟掉的食材，占全部採購食材的比例。"
+WASTE_EXPLAINER = ("損耗率 = 丟掉的食材費 ÷ 實際吃掉的食材費。"
+                   "例如每週吃掉 1,000 元、另外丟掉 50 元，損耗率就是 5%。")
 
 
 def waste_sensitivity(plan: UserPlan, rates: Optional[list[float]] = None) -> list[dict]:
@@ -825,8 +843,10 @@ ASSUMPTIONS_MD = f"""
 
 **財務與時間**
 - **餐數**：每週 21 餐（早／午／晚各 7 餐），自煮以外的餐數自動算外食。
-- **食材損耗**：自煮食材費 × (1 + 損耗率)，套用在所有自煮餐。
+- **食材損耗**：損耗率 = 丟掉的食材費 ÷ 實際吃掉的食材費；自煮食材費 × (1 + 損耗率)，套用在所有自煮餐。
+- **沒有計入的成本**：瓦斯、水電、廚具折舊與採買時間，所以實省現金與淨效益會偏高。
 - **時間成本**：以個人目前工作時薪（估算）衡量煮飯時間的機會成本；2026 年台灣基本工資時薪 {MIN_HOURLY_WAGE_2026} 元為參考下限。
 - **外食轉自煮餐數**：等於自煮總餐數，每一份自煮餐都省下一次外食排隊與通勤時間。
-- **健康溢價**：代表自煮能補上「外食缺的高蛋白與深綠色蔬菜」，若改用外食補齊需額外花的錢。
+- **健康溢價**：代表自煮能補上「外食缺的高蛋白與深綠色蔬菜」，若改用外食補齊需額外花的錢。金額是使用者自訂的假設值，不是查證過的行情；
+  納入後淨效益會變高，可以取消勾選來比較。
 """

@@ -244,10 +244,11 @@ st.markdown("\n".join(f"{i}. {s}" for i, s in enumerate(E.key_points(r), start=1
 
 k1, k2, k3, k4 = st.columns(4)
 k1.metric("每週實省現金", E.fmt_money(r.cash_saved), f"年省約 {E.fmt_money(r.cash_saved * 52)}",
-          help="對標全外食總支出 − 自煮總食材支出")
+          help="同餐數改吃外食的支出 − 自煮總食材支出。沒有扣瓦斯、水電與廚具折舊，實際會少一些。")
 k2.metric("廚房隱含時薪", f"{E.fmt_money(r.implied_wage)}/h",
           f"{r.implied_wage - r.plan.hourly_wage:+,.0f} 元 vs 工作時薪",
-          help="廚房產出總價值 ÷ 每週廚房總工時")
+          help="廚房產出總價值 ÷ 每週廚房總工時，是平均值。"
+               "划不划算要看「時薪分水嶺」：它只算比外食多花的時間，所以隱含時薪低於工作時薪，第 ② 項仍可能通過。")
 k3.metric("損益兩平工時上限",
           "無上限" if math.isinf(r.breakeven_hours) else f"{r.breakeven_hours:.1f} 小時",
           None if math.isinf(r.breakeven_hours)
@@ -302,7 +303,7 @@ with st.expander("如果這週突然變忙、備餐超時，幾小時會開始�
         st.markdown("工作時薪為 0，時間不計成本，任何工時都不會虧。")
     else:
         st.markdown(f"每週廚房總工時超過 **{r.breakeven_hours:.2f} 小時** 就開始虧錢"
-                    f"（目前 {r.kitchen_hours:.2f} 小時）。黃底列為損益兩平的臨界點。")
+                    f"（目前 {r.kitchen_hours:.2f} 小時）。深青底列為損益兩平的臨界點。")
     rows = E.hours_sensitivity(r, step=0.5)
     hi = E.breakeven_row_index(rows) if math.isfinite(r.breakeven_hours) else None
     df = pd.DataFrame(rows)

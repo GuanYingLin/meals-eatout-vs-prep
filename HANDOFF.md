@@ -29,7 +29,7 @@
   - session_state 與 `UserPlan` 互轉：`ui_values()`；切換範例用 `apply_case()`（selectbox `on_change`）
   - 每次執行 `importlib.reload(engine)`，避免 Streamlit 熱更新沿用舊 engine
   - `is_ready()` 為 False 時只顯示標題 + 引導框 + 頁尾，然後 `st.stop()`
-- `tests/test_engine.py`：73 個 pytest，只測 engine。
+- `tests/test_engine.py`：77 個 pytest，只測 engine。
 - `pytest.ini`：`pythonpath = .`、`testpaths = tests`。
 - `requirements.txt`（streamlit/pandas/altair）、`requirements-dev.txt`（+ pytest）、`README.md`（算式與驗收數字）。
 
@@ -51,9 +51,9 @@
 - [x] 側欄 A–D 四區、預設全部收合；B 區拆成「① 餐數分配」「② 外食 vs 自煮費用」
 - [x] 空畫面引導：預設「自行輸入（清空）」，必填項未齊只顯示 5 大項目清單（已填打勾）
 - [x] 重點摘要（結論橫幅、三項檢查表、防呆提醒、三句白話、4 張 KPI）、工時 vs 淨效益折線圖（標示目前工時與損益兩平點）
-- [x] 計算依據 5 個收合 expander；工時敏感度表的損益兩平列以淺黃底標示
-- [x] 頁尾（作者、GitHub、資料基準、免責聲明），版面風格對齊 `~/Desktop/GitHub/catering-startup-risk`
-- [x] `pytest` 73/73 通過；AppTest 驗證過 4 個情境無報錯（空畫面、切作者範例、切回清空、手動填必填項）
+- [x] 計算依據 5 個收合 expander；工時敏感度表的損益兩平列以深青底標示
+- [x] 頁尾（作者、GitHub、資料基準、免責聲明），版面風格對齊 `~/Desktop/GitHub/10_本業/作品集_數據分析/catering-startup-risk`
+- [x] `pytest` 78/78 通過（含 `test_feedback.py`）；AppTest 驗證過 4 個情境無報錯（空畫面、切作者範例、切回清空、手動填必填項）
 - [x] Git 初始化並推上 GitHub `main`（倉庫位於主帳號 GuanYingLin）
 - [x] 部署到 Streamlit Community Cloud：https://meals-eatout-vs-prep.streamlit.app/ ，網址已寫進 README
 
@@ -84,7 +84,7 @@
 
 1. **把 AppTest 腳本收進 repo**：目前只放在暫存資料夾，新增 `tests/test_app.py`（空畫面、切作者範例、切回清空、手動填必填項、側欄 expander 收合）。
 2. **查證營養基準原文**：國健署 DRIs 第八版蛋白質與巨量營養素分配範圍、ISSN 2017、ACSM 2016，更新 `ASSUMPTIONS_MD` 與 README 的引用。
-3. **實際開瀏覽器檢查畫面**：`streamlit run app.py` 看桌機、手機寬度與深色模式（黃底列、圖表文字顏色），目前只用 AppTest 驗證過，沒看過實際渲染。
+3. **實際開瀏覽器檢查畫面**：`streamlit run app.py` 看桌機、手機寬度與深色模式（深青底列、圖表文字顏色），目前只用 AppTest 驗證過，沒看過實際渲染。
 4. **加 GitHub Actions CI**：push 時跑 `pytest`。
 5. **外食早餐營養值**：目前外食早餐套用外食正餐數值，會高估熱量；考慮新增「外食早餐」餐別。
 6. **README 補截圖**（空畫面與作者範例各一張）。

@@ -4,7 +4,8 @@ from dataclasses import replace
 import pytest
 
 from engine import (
-    AUTHOR_CASE, BREAKEVEN_LABEL, CASES, CUSTOM_CASE, EMPTY_PLAN, MACRO_FIELDS, UserPlan, Verdict,
+    AUTHOR_CASE, BREAKEVEN_LABEL, CASES, CUSTOM_CASE, EMPTY_PLAN, MACRO_FIELDS,
+    PROTEIN_G_PER_SERVING, WASTE_EXPLAINER, UserPlan, Verdict,
     bmr_mifflin_st_jeor, breakeven_row_index, calculation_details, checks_table, evaluate,
     exercise_met, hours_sensitivity, input_checklist, is_ready, key_points, macro_kcal,
     macro_table, net_benefit_at_hours, normalize_plan, training_load, verdict_headline,
@@ -437,3 +438,40 @@ def test_ready_requires_each_field(field):
 
 def test_cases_contain_both():
     assert list(CASES) == [CUSTOM_CASE, AUTHOR_CASE]
+
+
+# ---------------------------------------------------------------------------
+# 說明文字要和計算結果一致
+# ---------------------------------------------------------------------------
+
+def test_cheaper_time_but_losing_money_is_not_always_worth_it():
+    """比外食省時、但食材比外食貴：不能說「任何時薪都划算」。"""
+    r = evaluate(replace(AUTHOR, cook_cost_per_meal=200, eatout_queue_minutes=30))
+    assert r.net_extra_hours == 0 and r.output_value < 0
+    assert r.watershed_wage == 0
+    assert "都不划算" in key_points(r)[1] and "任何時薪都划算" not in key_points(r)[1]
+    assert "都不划算" in calculation_details(r)
+
+
+def test_nutrition_sentence_mentions_above_upper_limit():
+    r = evaluate(replace(AUTHOR, main_protein=70))
+    protein = r.nutrition.macros[0]
+    assert r.nutrition.passed and protein.actual_g > protein.target_high_g
+    assert "蛋白質高於建議上限" in key_points(r)[2]
+    assert "維持體重的熱量" in key_points(r)[2]
+    assert "都在建議範圍內" in key_points(evaluate(AUTHOR))[2]
+
+
+def test_protein_gap_is_converted_into_servings():
+    r = evaluate(replace(AUTHOR, breakfast_protein=5, main_protein=10, eatout_protein=5))
+    protein = r.nutrition.macros[0]
+    gap = protein.target_low_g - protein.actual_g
+    assert f"約 {gap / PROTEIN_G_PER_SERVING:.1f} 份" in key_points(r)[2]
+
+
+def test_waste_definition_matches_formula():
+    """損耗率 = 丟掉的 ÷ 吃掉的，和 食材費 × (1 + 損耗率) 一致。"""
+    r = evaluate(AUTHOR)
+    eaten = r.self_meals * AUTHOR.cook_cost_per_meal
+    assert r.waste_spend / eaten == pytest.approx(AUTHOR.waste_rate)
+    assert "實際吃掉" in WASTE_EXPLAINER
